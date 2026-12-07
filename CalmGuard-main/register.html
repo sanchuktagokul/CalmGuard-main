@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Create a CalmGuard guardian account and set up your child's profile.">
+    <title>Register — CalmGuard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="auth-page">
+        <div class="card card-elevated auth-card">
+            <div class="auth-header">
+                <a href="/" class="navbar-brand" style="justify-content: center; margin-bottom: var(--space-lg);">
+                    <span class="brand-icon" aria-hidden="true">&#9829;</span>
+                    CalmGuard
+                </a>
+                <h1>Create your account</h1>
+                <p>Set up your guardian profile and add your child</p>
+            </div>
+
+            <div id="register-alert" class="alert-banner" role="alert"></div>
+
+            <!-- Step 1: Guardian Account -->
+            <form id="register-form" novalidate>
+                <div id="step-guardian">
+                    <h3
+                        style="margin-bottom: var(--space-md); font-size: var(--font-base); color: var(--color-text-muted);">
+                        Step 1 — Guardian Account
+                    </h3>
+
+                    <div class="form-group">
+                        <label for="reg-name" class="form-label">Full name</label>
+                        <input type="text" id="reg-name" class="form-input" placeholder="Your full name" required
+                            autocomplete="name">
+                        <span id="name-error" class="form-error" role="alert"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="reg-email" class="form-label">Email address</label>
+                        <input type="email" id="reg-email" class="form-input" placeholder="you@example.com" required
+                            autocomplete="email">
+                        <span id="reg-email-error" class="form-error" role="alert"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="reg-password" class="form-label">Password (min 8 characters)</label>
+                        <input type="password" id="reg-password" class="form-input"
+                            placeholder="Create a strong password" required autocomplete="new-password" minlength="8">
+                        <span id="reg-password-error" class="form-error" role="alert"></span>
+                    </div>
+
+                    <button type="button" id="next-step-btn" class="btn btn-primary btn-block btn-lg">
+                        Continue to Child Setup
+                    </button>
+                </div>
+
+                <!-- Step 2: Child Profile -->
+                <div id="step-child" style="display: none;">
+                    <h3
+                        style="margin-bottom: var(--space-md); font-size: var(--font-base); color: var(--color-text-muted);">
+                        Step 2 — Child Profile
+                    </h3>
+
+                    <div class="form-group">
+                        <label for="child-name" class="form-label">Child's name</label>
+                        <input type="text" id="child-name" class="form-input" placeholder="Your child's name" required>
+                        <span id="child-name-error" class="form-error" role="alert"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="device-id" class="form-label">Device ID (optional — can pair later)</label>
+                        <input type="text" id="device-id" class="form-input" placeholder="e.g. CG-A1B2C3D4">
+                        <span id="device-error" class="form-error" role="alert"></span>
+                    </div>
+
+                    <div style="display: flex; gap: var(--space-md);">
+                        <button type="button" id="back-step-btn" class="btn btn-secondary" style="flex:1">
+                            Back
+                        </button>
+                        <button type="submit" id="register-btn" class="btn btn-primary" style="flex:2">
+                            Create Account
+                        </button>
+                    </div>
+                </div>
+            </form>
+
+            <div class="auth-footer">
+                <p>Already have an account? <a href="/login">Log in</a></p>
+            </div>
+        </div>
+    </div>
+
+    <script src="index.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const form = document.getElementById('register-form');
+            const alertBanner = document.getElementById('register-alert');
+            const stepGuardian = document.getElementById('step-guardian');
+            const stepChild = document.getElementById('step-child');
+            const nextBtn = document.getElementById('next-step-btn');
+            const backBtn = document.getElementById('back-step-btn');
+            const registerBtn = document.getElementById('register-btn');
+
+            // Step navigation
+            nextBtn.addEventListener('click', function () {
+                clearErrors();
+                const name = document.getElementById('reg-name').value.trim();
+                const email = document.getElementById('reg-email').value.trim();
+                const password = document.getElementById('reg-password').value;
+
+                let valid = true;
+                if (!name) { showFieldError('name-error', 'Name is required'); valid = false; }
+                if (!email) { showFieldError('reg-email-error', 'Email is required'); valid = false; }
+                if (!password || password.length < 8) { showFieldError('reg-password-error', 'Password must be at least 8 characters'); valid = false; }
+                if (!valid) return;
+
+                stepGuardian.style.display = 'none';
+                stepChild.style.display = 'block';
+            });
+
+            backBtn.addEventListener('click', function () {
+                stepChild.style.display = 'none';
+                stepGuardian.style.display = 'block';
+            });
+
+            // Submit registration
+            form.addEventListener('submit', async function (e) {
+                e.preventDefault();
+                clearErrors();
+
+                const childName = document.getElementById('child-name').value.trim();
+                if (!childName) {
+                    showFieldError('child-name-error', 'Child name is required');
+                    return;
+                }
+
+                registerBtn.disabled = true;
+                registerBtn.innerHTML = '<span class="spinner"></span> Creating...';
+
+                const name = document.getElementById('reg-name').value.trim();
+                const email = document.getElementById('reg-email').value.trim();
+                const password = document.getElementById('reg-password').value;
+                const deviceId = document.getElementById('device-id').value.trim() || null;
+
+                try {
+                    // 1. Register guardian
+                    const regRes = await api('/api/guardian/register', {
+                        method: 'POST',
+                        body: JSON.stringify({ name, email, password })
+                    });
+
+                    if (!regRes.ok) {
+                        const data = await regRes.json();
+                        showAlert(alertBanner, data.error || 'Registration failed', 'error');
+                        return;
+                    }
+
+                    const regData = await regRes.json();
+                    localStorage.setItem('cg_token', regData.token);
+                    localStorage.setItem('cg_guardian', JSON.stringify(regData.guardian));
+
+                    // 2. Add child profile
+                    const childRes = await api('/api/guardian/child', {
+                        method: 'POST',
+                        headers: { 'Authorization': 'Bearer ' + regData.token },
+                        body: JSON.stringify({ name: childName, device_id: deviceId })
+                    });
+
+                    if (childRes.ok) {
+                        showAlert(alertBanner, 'Account created! Redirecting to dashboard...', 'success');
+                        setTimeout(() => window.location.href = '/dashboard', 1000);
+                    } else {
+                        // Guardian created but child failed — still redirect
+                        showAlert(alertBanner, 'Account created. You can add your child from the dashboard.', 'success');
+                        setTimeout(() => window.location.href = '/dashboard', 1500);
+                    }
+                } catch (err) {
+                    showAlert(alertBanner, 'Network error. Please try again.', 'error');
+                } finally {
+                    registerBtn.disabled = false;
+                    registerBtn.textContent = 'Create Account';
+                }
+            });
+
+            function showFieldError(id, msg) {
+                document.getElementById(id).textContent = msg;
+            }
+
+            function clearErrors() {
+                document.querySelectorAll('.form-error').forEach(el => el.textContent = '');
+                alertBanner.classList.remove('visible');
+            }
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="CalmGuard Guardian Dashboard — Monitor your child's wellbeing in real time.">
+    <title>Dashboard — CalmGuard</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="dashboard.css">
+</head>
+
+<body class="dashboard-body">
+
+    <!-- Top Navigation -->
+    <header class="dash-topnav">
+        <div class="dash-topnav-inner">
+            <a href="/" class="navbar-brand">
+                <span class="brand-icon" aria-hidden="true">&#9829;</span>
+                CalmGuard
+            </a>
+
+            <div class="dash-topnav-center">
+                <div class="child-selector">
+                    <label for="child-select" class="sr-only">Select child</label>
+                    <select id="child-select" class="form-input child-select-input"
+                        aria-label="Select child to monitor">
+                        <option value="">Loading...</option>
+                    </select>
+                </div>
+                <div class="dash-live-status" id="live-status">
+                    <span class="status-dot green" id="status-dot"></span>
+                    <span class="status-label" id="status-label">Calm</span>
+                </div>
+                <div class="dash-battery" id="battery-display">
+                    <span class="battery-icon" aria-hidden="true">&#9889;</span>
+                    <span id="battery-level">—%</span>
+                </div>
+            </div>
+
+            <button class="btn btn-sm btn-secondary" id="logout-btn" aria-label="Log out">
+                Log Out
+            </button>
+        </div>
+    </header>
+
+    <div class="dash-layout">
+        <!-- Sidebar -->
+        <nav class="dash-sidebar" role="navigation" aria-label="Dashboard navigation">
+            <ul class="sidebar-links">
+                <li><a href="#" class="sidebar-link active" data-page="overview">
+                        <span class="sidebar-icon" aria-hidden="true">&#9673;</span> Overview
+                    </a></li>
+                <li><a href="#" class="sidebar-link" data-page="monitoring">
+                        <span class="sidebar-icon" aria-hidden="true">&#9735;</span> Live Monitoring
+                    </a></li>
+                <li><a href="#" class="sidebar-link" data-page="alerts">
+                        <span class="sidebar-icon" aria-hidden="true">&#9888;</span> Alerts
+                    </a></li>
+                <li><a href="#" class="sidebar-link" data-page="location">
+                        <span class="sidebar-icon" aria-hidden="true">&#9906;</span> Location
+                    </a></li>
+                <li><a href="#" class="sidebar-link" data-page="settings">
+                        <span class="sidebar-icon" aria-hidden="true">&#9881;</span> Settings
+                    </a></li>
+            </ul>
+        </nav>
+
+        <!-- Main Content Area -->
+        <main class="dash-main">
+
+            <!-- ==================== OVERVIEW PAGE ==================== -->
+            <section class="dash-page active" id="page-overview">
+                <h2 class="page-title">Overview</h2>
+                <div class="overview-grid">
+                    <div class="card metric-card" id="card-hr">
+                        <div class="metric-label">Heart Rate</div>
+                        <div class="metric-value" id="ov-hr">—</div>
+                        <div class="metric-unit">bpm</div>
+                    </div>
+                    <div class="card metric-card" id="card-hrv">
+                        <div class="metric-label">HRV</div>
+                        <div class="metric-value" id="ov-hrv">—</div>
+                        <div class="metric-unit">ms</div>
+                    </div>
+                    <div class="card stress-card" id="card-stress">
+                        <div class="metric-label">Stress Level</div>
+                        <div class="stress-block green" id="ov-stress-block">
+                            <span id="ov-stress-label">Calm</span>
+                        </div>
+                    </div>
+                    <div class="card metric-card" id="card-noise">
+                        <div class="metric-label">Ambient Noise</div>
+                        <div class="metric-value" id="ov-noise">—</div>
+                        <div class="metric-unit">dB</div>
+                    </div>
+                    <div class="card metric-card" id="card-mode">
+                        <div class="metric-label">System Mode</div>
+                        <div class="metric-value mode-value" id="ov-mode">Monitoring</div>
+                    </div>
+                    <div class="card metric-card" id="card-alert">
+                        <div class="metric-label">Last Alert</div>
+                        <div class="metric-value alert-time" id="ov-last-alert">None</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== LIVE MONITORING PAGE ==================== -->
+            <section class="dash-page" id="page-monitoring">
+                <h2 class="page-title">Live Monitoring</h2>
+
+                <div class="monitoring-grid">
+                    <div class="card chart-card">
+                        <h3 class="chart-title">Heart Rate</h3>
+                        <div class="chart-container">
+                            <canvas id="chart-hr" aria-label="Heart rate chart"></canvas>
+                        </div>
+                    </div>
+                    <div class="card chart-card">
+                        <h3 class="chart-title">HRV</h3>
+                        <div class="chart-container">
+                            <canvas id="chart-hrv" aria-label="HRV chart"></canvas>
+                        </div>
+                    </div>
+                    <div class="card chart-card">
+                        <h3 class="chart-title">Noise Level</h3>
+                        <div class="chart-container">
+                            <canvas id="chart-noise" aria-label="Noise level chart"></canvas>
+                        </div>
+                    </div>
+                    <div class="card stress-indicator-card">
+                        <h3 class="chart-title">Stress Classification</h3>
+                        <div class="stress-indicator" id="mon-stress-indicator">
+                            <div class="stress-bar">
+                                <div class="stress-bar-fill green" id="mon-stress-bar"></div>
+                            </div>
+                            <span class="stress-text" id="mon-stress-text">Calm</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card event-log-card">
+                    <h3 class="chart-title">Live Event Log</h3>
+                    <div class="event-log" id="event-log" role="log" aria-live="polite">
+                        <p class="text-muted">Waiting for events...</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== ALERTS PAGE ==================== -->
+            <section class="dash-page" id="page-alerts">
+                <h2 class="page-title">Alerts</h2>
+                <div class="alert-banner" id="alerts-banner" role="alert"></div>
+                <div class="card">
+                    <div class="alert-list" id="alert-list">
+                        <p class="text-muted">Loading alerts...</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== LOCATION PAGE ==================== -->
+            <section class="dash-page" id="page-location">
+                <h2 class="page-title">Location</h2>
+                <div class="location-grid">
+                    <div class="card map-card">
+                        <div class="map-container" id="map-container">
+                            <div class="map-placeholder">
+                                <div class="map-pin" id="map-pin">&#128205;</div>
+                                <div class="map-coords" id="map-coords">
+                                    <span class="text-muted">No location data</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card location-info-card">
+                        <h3>Location Details</h3>
+                        <div class="location-detail">
+                            <span class="location-label">Latitude</span>
+                            <span class="location-value" id="loc-lat">—</span>
+                        </div>
+                        <div class="location-detail">
+                            <span class="location-label">Longitude</span>
+                            <span class="location-value" id="loc-lng">—</span>
+                        </div>
+                        <div class="location-detail">
+                            <span class="location-label">Last Updated</span>
+                            <span class="location-value" id="loc-time">—</span>
+                        </div>
+                        <div class="safe-zone-section">
+                            <h4>Safe Zones</h4>
+                            <div id="safe-zones-list">
+                                <p class="text-muted">No safe zones configured</p>
+                            </div>
+                            <button class="btn btn-sm btn-secondary" id="add-safe-zone-btn"
+                                style="margin-top: var(--space-sm);">
+                                + Add Safe Zone
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== SETTINGS PAGE ==================== -->
+            <section class="dash-page" id="page-settings">
+                <h2 class="page-title">Settings</h2>
+                <div class="alert-banner" id="settings-banner" role="alert"></div>
+
+                <div class="settings-grid">
+                    <div class="card settings-card">
+                        <h3>Stress Sensitivity</h3>
+                        <div class="form-group">
+                            <label for="set-hr-yellow" class="form-label">HR Yellow Threshold (% above baseline)</label>
+                            <input type="number" id="set-hr-yellow" class="form-input" value="15" min="5" max="50"
+                                step="1">
+                        </div>
+                        <div class="form-group">
+                            <label for="set-hr-red" class="form-label">HR Red Threshold (% above baseline)</label>
+                            <input type="number" id="set-hr-red" class="form-input" value="30" min="10" max="80"
+                                step="1">
+                        </div>
+                        <div class="form-group">
+                            <label for="set-noise-yellow" class="form-label">Noise Yellow Threshold (dB)</label>
+                            <input type="number" id="set-noise-yellow" class="form-input" value="75" min="50" max="100"
+                                step="1">
+                        </div>
+                        <div class="form-group">
+                            <label for="set-noise-red" class="form-label">Noise Red Threshold (dB)</label>
+                            <input type="number" id="set-noise-red" class="form-input" value="90" min="60" max="120"
+                                step="1">
+                        </div>
+                    </div>
+
+                    <div class="card settings-card">
+                        <h3>Baseline Calibration</h3>
+                        <div class="form-group">
+                            <label for="set-baseline-hr" class="form-label">Baseline Heart Rate (bpm)</label>
+                            <input type="number" id="set-baseline-hr" class="form-input" value="80" min="40" max="120"
+                                step="1">
+                        </div>
+                        <div class="form-group">
+                            <label for="set-baseline-hrv" class="form-label">Baseline HRV (ms)</label>
+                            <input type="number" id="set-baseline-hrv" class="form-input" value="50" min="10" max="200"
+                                step="1">
+                        </div>
+                        <button class="btn btn-primary btn-block" id="save-baselines-btn">Save Baselines</button>
+                    </div>
+
+                    <div class="card settings-card">
+                        <h3>Emergency Contacts</h3>
+                        <div id="emergency-contacts">
+                            <p class="text-muted">No emergency contacts configured</p>
+                        </div>
+                        <button class="btn btn-sm btn-secondary" id="add-contact-btn"
+                            style="margin-top: var(--space-sm);">
+                            + Add Contact
+                        </button>
+                    </div>
+
+                    <div class="card settings-card">
+                        <h3>Device Info</h3>
+                        <div class="device-info">
+                            <div class="location-detail">
+                                <span class="location-label">Device ID</span>
+                                <span class="location-value" id="set-device-id">—</span>
+                            </div>
+                            <div class="location-detail">
+                                <span class="location-label">Battery</span>
+                                <span class="location-value" id="set-battery">—%</span>
+                            </div>
+                            <div class="location-detail">
+                                <span class="location-label">Firmware</span>
+                                <span class="location-value">v1.0.0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script src="index.js"></script>
+    <script src="dashboard.js"></script>
+</body>
+
+</html>

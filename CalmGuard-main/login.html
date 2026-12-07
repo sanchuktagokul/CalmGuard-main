@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="CalmGuard guardian login — access your child's monitoring dashboard.">
+    <title>Log In — CalmGuard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="auth-page">
+        <div class="card card-elevated auth-card">
+            <div class="auth-header">
+                <a href="/" class="navbar-brand" style="justify-content: center; margin-bottom: var(--space-lg);">
+                    <span class="brand-icon" aria-hidden="true">&#9829;</span>
+                    CalmGuard
+                </a>
+                <h1>Welcome back</h1>
+                <p>Log in to your guardian dashboard</p>
+            </div>
+
+            <div id="login-alert" class="alert-banner" role="alert"></div>
+
+            <form id="login-form" novalidate>
+                <div class="form-group">
+                    <label for="login-email" class="form-label">Email address</label>
+                    <input type="email" id="login-email" class="form-input" placeholder="you@example.com" required
+                        autocomplete="email" aria-describedby="email-error">
+                    <span id="email-error" class="form-error" role="alert"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="login-password" class="form-label">Password</label>
+                    <input type="password" id="login-password" class="form-input" placeholder="Enter your password"
+                        required autocomplete="current-password" aria-describedby="password-error">
+                    <span id="password-error" class="form-error" role="alert"></span>
+                </div>
+
+                <button type="submit" id="login-btn" class="btn btn-primary btn-block btn-lg">
+                    Log In
+                </button>
+            </form>
+
+            <div class="auth-divider">or</div>
+
+            <a href="#" class="btn btn-secondary btn-block" id="device-pair-link">
+                Pair a Device
+            </a>
+
+            <div class="auth-footer">
+                <p>Don't have an account? <a href="/register">Create one</a></p>
+            </div>
+        </div>
+    </div>
+
+    <script src="index.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const form = document.getElementById('login-form');
+            const alertBanner = document.getElementById('login-alert');
+            const loginBtn = document.getElementById('login-btn');
+
+            form.addEventListener('submit', async function (e) {
+                e.preventDefault();
+                clearErrors();
+
+                const email = document.getElementById('login-email').value.trim();
+                const password = document.getElementById('login-password').value;
+
+                // Client-side validation
+                let valid = true;
+                if (!email) {
+                    showFieldError('email-error', 'Email is required');
+                    valid = false;
+                }
+                if (!password) {
+                    showFieldError('password-error', 'Password is required');
+                    valid = false;
+                }
+                if (!valid) return;
+
+                // Submit
+                loginBtn.disabled = true;
+                loginBtn.innerHTML = '<span class="spinner"></span> Logging in...';
+
+                try {
+                    const res = await api('/api/guardian/login', {
+                        method: 'POST',
+                        body: JSON.stringify({ email, password })
+                    });
+
+                    if (res.ok) {
+                        const data = await res.json();
+                        localStorage.setItem('cg_token', data.token);
+                        localStorage.setItem('cg_guardian', JSON.stringify(data.guardian));
+                        showAlert(alertBanner, 'Login successful! Redirecting...', 'success');
+                        setTimeout(() => window.location.href = '/dashboard', 800);
+                    } else {
+                        const data = await res.json();
+                        showAlert(alertBanner, data.error || 'Login failed', 'error');
+                    }
+                } catch (err) {
+                    showAlert(alertBanner, 'Network error. Please try again.', 'error');
+                } finally {
+                    loginBtn.disabled = false;
+                    loginBtn.textContent = 'Log In';
+                }
+            });
+
+            function showFieldError(id, msg) {
+                document.getElementById(id).textContent = msg;
+            }
+
+            function clearErrors() {
+                document.querySelectorAll('.form-error').forEach(el => el.textContent = '');
+                alertBanner.classList.remove('visible');
+            }
+        });
+    </script>
+</body>
+
+</html>

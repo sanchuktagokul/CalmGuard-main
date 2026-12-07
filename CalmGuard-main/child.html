@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="CalmGuard Child Interface — Simple, calming view.">
+    <title>CalmGuard</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* Child Interface — Intentionally minimal and low-stimulation */
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--color-bg);
+            padding: var(--space-lg);
+        }
+
+        .child-view {
+            width: 100%;
+            max-width: 360px;
+            text-align: center;
+        }
+
+        .child-status-circle {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            margin: 0 auto var(--space-xl);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.8s ease, box-shadow 0.8s ease;
+            position: relative;
+        }
+
+        .child-status-circle.green {
+            background: var(--color-green-bg);
+            box-shadow: 0 0 40px rgba(90, 158, 111, 0.2);
+        }
+
+        .child-status-circle.yellow {
+            background: var(--color-yellow-bg);
+            box-shadow: 0 0 40px rgba(196, 151, 59, 0.2);
+        }
+
+        .child-status-circle.red {
+            background: var(--color-red-bg);
+            box-shadow: 0 0 40px rgba(192, 80, 77, 0.3);
+            animation: gentle-pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes gentle-pulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.03);
+            }
+        }
+
+        .child-status-emoji {
+            font-size: 64px;
+            line-height: 1;
+        }
+
+        .child-status-label {
+            font-size: var(--font-lg);
+            font-weight: 500;
+            color: var(--color-text-secondary);
+            margin-bottom: var(--space-xl);
+        }
+
+        .help-button {
+            width: 100%;
+            padding: 20px;
+            font-size: var(--font-xl);
+            font-weight: 600;
+            background: var(--color-red);
+            color: white;
+            border: none;
+            border-radius: var(--radius-xl);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin-bottom: var(--space-md);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .help-button:hover {
+            filter: brightness(0.9);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(192, 80, 77, 0.3);
+        }
+
+        .help-button:active {
+            transform: translateY(0);
+        }
+
+        .help-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .help-sent {
+            background: var(--color-green);
+        }
+
+        .calming-toggle {
+            width: 100%;
+            padding: 14px;
+            font-size: var(--font-base);
+            font-weight: 500;
+            background: var(--color-surface);
+            color: var(--color-text-secondary);
+            border: 1.5px solid var(--color-border);
+            border-radius: var(--radius-lg);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .calming-toggle:hover {
+            border-color: var(--color-primary);
+            color: var(--color-primary);
+        }
+
+        .calming-toggle.active {
+            background: var(--color-primary-light);
+            border-color: var(--color-primary);
+            color: var(--color-primary);
+        }
+
+        .child-device-input {
+            margin-bottom: var(--space-xl);
+        }
+
+        .child-device-input .form-input {
+            text-align: center;
+            font-size: var(--font-lg);
+            letter-spacing: 2px;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .child-status-circle.red {
+                animation: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="child-view">
+        <!-- Device ID input (shown when no device configured) -->
+        <div class="child-device-input" id="device-setup" style="display: none;">
+            <h2 style="margin-bottom: var(--space-md);">Enter Device ID</h2>
+            <div class="form-group">
+                <input type="text" id="device-id-input" class="form-input" placeholder="CG-XXXXXXXX"
+                    aria-label="Device ID">
+            </div>
+            <button class="btn btn-primary btn-block" id="save-device-btn">Connect</button>
+        </div>
+
+        <!-- Main child interface -->
+        <div id="child-main">
+            <!-- Status Color Circle -->
+            <div class="child-status-circle green" id="status-circle" role="status" aria-live="polite">
+                <span class="child-status-emoji" id="status-emoji" aria-hidden="true">&#128578;</span>
+            </div>
+            <p class="child-status-label" id="status-text">Everything is okay</p>
+
+            <!-- I Need Help Button -->
+            <button class="help-button" id="help-btn" aria-label="I need help">
+                I Need Help
+            </button>
+
+            <!-- Calming Toggle -->
+            <button class="calming-toggle" id="calming-btn" aria-label="Toggle calming sounds">
+                &#127925; Calming Sounds
+            </button>
+        </div>
+    </div>
+
+    <script src="index.js"></script>
+    <script>
+        (function () {
+            const DEVICE_KEY = 'cg_device_id';
+            let deviceId = localStorage.getItem(DEVICE_KEY);
+            let helpCooldown = false;
+
+            const circle = document.getElementById('status-circle');
+            const emoji = document.getElementById('status-emoji');
+            const statusText = document.getElementById('status-text');
+            const helpBtn = document.getElementById('help-btn');
+            const calmingBtn = document.getElementById('calming-btn');
+            const deviceSetup = document.getElementById('device-setup');
+            const childMain = document.getElementById('child-main');
+
+            // --- Device Setup ---
+            if (!deviceId) {
+                deviceSetup.style.display = 'block';
+                childMain.style.display = 'none';
+
+                document.getElementById('save-device-btn').addEventListener('click', function () {
+                    const val = document.getElementById('device-id-input').value.trim();
+                    if (val) {
+                        localStorage.setItem(DEVICE_KEY, val);
+                        deviceId = val;
+                        deviceSetup.style.display = 'none';
+                        childMain.style.display = 'block';
+                        startStatusPolling();
+                    }
+                });
+            } else {
+                startStatusPolling();
+            }
+
+            // --- Help Button ---
+            helpBtn.addEventListener('click', async function () {
+                if (helpCooldown || !deviceId) return;
+
+                helpBtn.disabled = true;
+                helpBtn.textContent = 'Sending...';
+
+                try {
+                    const res = await fetch(API_BASE + '/api/help/manual-trigger', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ device_id: deviceId })
+                    });
+
+                    if (res.ok) {
+                        helpBtn.textContent = '✓ Help is coming';
+                        helpBtn.classList.add('help-sent');
+                        helpCooldown = true;
+                        setTimeout(() => {
+                            helpBtn.textContent = 'I Need Help';
+                            helpBtn.classList.remove('help-sent');
+                            helpBtn.disabled = false;
+                            helpCooldown = false;
+                        }, 15000); // 15 second cooldown
+                    } else {
+                        helpBtn.textContent = 'Try Again';
+                        helpBtn.disabled = false;
+                    }
+                } catch (err) {
+                    helpBtn.textContent = 'Try Again';
+                    helpBtn.disabled = false;
+                }
+            });
+
+            // --- Calming Toggle ---
+            let calmingOn = false;
+            calmingBtn.addEventListener('click', function () {
+                calmingOn = !calmingOn;
+                calmingBtn.classList.toggle('active', calmingOn);
+                calmingBtn.textContent = calmingOn ? '🎵 Calming Active' : '🎵 Calming Sounds';
+            });
+
+            // --- Status Polling ---
+            function startStatusPolling() {
+                updateFromBackend();
+                setInterval(updateFromBackend, 5000);
+            }
+
+            async function updateFromBackend() {
+                if (!deviceId) return;
+                // We use the device data endpoint response cached state
+                // In production, the device firmware would push data.
+                // For the child UI, we simulate by reading a lightweight status.
+                try {
+                    // Try to get status via a lightweight probe
+                    const res = await fetch(API_BASE + '/api/device/data', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            device_id: deviceId,
+                            heart_rate: 80,  // Default probe values (device would send real data)
+                            hrv: 50,
+                            noise_level: 40,
+                            battery: 100
+                        })
+                    });
+
+                    if (res.ok) {
+                        const data = await res.json();
+                        updateStatus(data.stress_state || 'GREEN');
+                    }
+                } catch (err) {
+                    // Silently fail — child UI stays responsive
+                }
+            }
+
+            function updateStatus(state) {
+                const s = state.toLowerCase();
+                circle.className = 'child-status-circle ' + s;
+
+                const states = {
+                    green: { emoji: '😊', text: 'Everything is okay' },
+                    yellow: { emoji: '😐', text: 'Let\'s take a breath' },
+                    red: { emoji: '🫂', text: 'Help is on the way' }
+                };
+
+                const config = states[s] || states.green;
+                emoji.textContent = config.emoji;
+                statusText.textContent = config.text;
+            }
+        })();
+    </script>
+</body>
+
+</html>
